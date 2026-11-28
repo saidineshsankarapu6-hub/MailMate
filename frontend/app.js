@@ -95,6 +95,11 @@ async function init() {
     location.href = "/login";
   });
 
+  // Mobile slide-in drawer.
+  $("#menuBtn")?.addEventListener("click", openDrawer);
+  $("#backdrop")?.addEventListener("click", closeDrawer);
+  $("#mSyncBtn")?.addEventListener("click", doSync);
+
   // Show the "Sign out" button only when a password is configured.
   try {
     const a = await fetch("/api/auth").then((r) => r.json());
@@ -214,6 +219,16 @@ async function loadDashboard() {
   }
 }
 
+// ---- mobile drawer helpers ----
+function openDrawer() {
+  document.querySelector(".sidebar")?.classList.add("open");
+  $("#backdrop")?.classList.remove("hidden");
+}
+function closeDrawer() {
+  document.querySelector(".sidebar")?.classList.remove("open");
+  $("#backdrop")?.classList.add("hidden");
+}
+
 // ---- sidebar nav + section switching ----
 function buildNav() {
   $("#nav").innerHTML = NAV.map((n) => {
@@ -239,6 +254,7 @@ function setCat(cat) {
   $("#sectionSub").textContent = meta.sub;
   // The overview stat cards only make sense on the "All Mail" view.
   $("#cardsWrap").classList.toggle("hidden", cat !== "ALL");
+  closeDrawer();  // on mobile, close the menu after picking a section
   loadItems();
 }
 
