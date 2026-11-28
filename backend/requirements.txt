@@ -1,0 +1,7 @@
+# MailMate backend dependencies (kept deliberately small so it's easy to install)
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+python-dotenv==1.0.1
+itsdangerous==2.2.0   # signs the login session cookie
+# NOTE: email reading (imaplib), parsing (email) and the database (sqlite3)
+# all use Python's built-in standard library, so nothing extra is needed for them.

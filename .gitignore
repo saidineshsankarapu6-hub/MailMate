@@ -1,0 +1,17 @@
+# Secrets
+backend/.env
+
+# Database
+backend/*.db
+backend/*.db-wal
+backend/*.db-shm
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editor
+.vscode/
+.idea/

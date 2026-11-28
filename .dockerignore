@@ -1,0 +1,10 @@
+# Never ship secrets, local data, or the virtualenv into the image.
+backend/.env
+backend/.venv
+backend/*.db
+backend/*.db-wal
+backend/*.db-shm
+**/__pycache__
+*.pyc
+.git
+.gitignore
