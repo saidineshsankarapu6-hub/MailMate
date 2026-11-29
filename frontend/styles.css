@@ -205,6 +205,8 @@ body {
 .icon-btn { border: none; background: none; font-size: 21px; cursor: pointer;
   padding: 6px 10px; border-radius: 9px; line-height: 1; color: var(--ink); }
 .icon-btn:active { background: #eef0f5; }
+.mobile-brand-wrap { display: flex; align-items: center; gap: 8px; }
+.mobile-logo { width: 26px; height: 26px; display: block; border-radius: 7px; box-shadow: 0 3px 9px rgba(99,102,241,.32); }
 .mobile-brand { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
 .mobile-brand .m1 { color: var(--ink); }
 .mobile-brand .m2 { background: linear-gradient(120deg, #6366f1, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent; }

@@ -48,7 +48,16 @@
     <!-- Mobile-only top bar (hamburger + brand + sync) -->
     <div class="mobile-topbar">
       <button id="menuBtn" class="icon-btn" aria-label="Open menu">☰</button>
-      <span class="mobile-brand"><span class="m1">Mail</span><span class="m2">Mate</span></span>
+      <div class="mobile-brand-wrap">
+        <svg class="mobile-logo" width="26" height="26" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+          <rect width="34" height="34" rx="9" fill="url(#mmGrad2)"/>
+          <path d="M8 12.5l9 5.5 9-5.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="8" y="11" width="18" height="12.5" rx="2.6" stroke="#fff" stroke-width="1.8"/>
+          <defs><linearGradient id="mmGrad2" x1="0" y1="0" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+        </svg>
+        <span class="mobile-brand"><span class="m1">Mail</span><span class="m2">Mate</span></span>
+      </div>
       <button id="mSyncBtn" class="icon-btn" aria-label="Sync">🔄</button>
     </div>
     <div id="backdrop" class="backdrop hidden"></div>
