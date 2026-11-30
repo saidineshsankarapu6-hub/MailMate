@@ -274,6 +274,20 @@ def delete_item(item_id: int, _: None = Depends(require_auth)):
     return {"ok": True}
 
 
+@app.post("/api/items/bulk-delete")
+def bulk_delete(body: dict, _: None = Depends(require_auth)):
+    """Delete several emails from MailMate at once (never touches Gmail)."""
+    raw = (body or {}).get("ids") or []
+    ids = [int(i) for i in raw if str(i).lstrip("-").isdigit()]
+    if not ids:
+        return {"deleted": 0}
+    with get_conn() as conn:
+        placeholders = ",".join("?" * len(ids))
+        cur = conn.execute(f"DELETE FROM emails WHERE id IN ({placeholders})", ids)
+        deleted = cur.rowcount
+    return {"deleted": deleted}
+
+
 # ---------------------------------------------------------------------------
 # Serve the frontend (mounted last so it doesn't shadow /api routes)
 # ---------------------------------------------------------------------------

@@ -85,6 +85,16 @@
         <div id="dashboard" class="cards"></div>
       </section>
 
+      <!-- Selection toolbar (shown when picking emails to delete) -->
+      <div id="selectBar" class="select-bar hidden">
+        <span id="selCount">0 selected</span>
+        <div class="select-bar-actions">
+          <button id="selAll" class="btn">Select all</button>
+          <button id="selCancel" class="btn">Cancel</button>
+          <button id="selDelete" class="btn danger">🗑 Delete</button>
+        </div>
+      </div>
+
       <div class="body-grid">
         <section class="panel">
           <div id="items" class="items"></div>

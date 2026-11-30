@@ -50,6 +50,12 @@ const SECTION = {
 let activeCat = "ALL";
 let searchText = "";
 
+// Multi-select (delete) state.
+let selectMode = false;
+const selected = new Set();
+let lpTimer = null;       // long-press timer
+let lpFired = false;      // true right after a long-press, to swallow the click
+
 const $ = (sel) => document.querySelector(sel);
 
 // ---- helpers ----
@@ -74,6 +80,12 @@ function fmtDate(iso) {
   if (!iso) return "";
   const d = new Date(iso);
   return isNaN(d) ? iso : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+function syncAgeMinutes(lastSync) {
+  // Minutes since the last sync (from /api/status), or null if unknown.
+  if (!lastSync || !lastSync.started_at) return null;
+  const t = new Date(lastSync.started_at.replace(" ", "T") + "Z");
+  return isNaN(t) ? null : (Date.now() - t.getTime()) / 60000;
 }
 function fmtDateTime(sqlUtc) {
   // sqlUtc looks like "2026-11-27 16:27:33" (UTC). Show it in local time.
@@ -100,6 +112,11 @@ async function init() {
   $("#backdrop")?.addEventListener("click", closeDrawer);
   $("#mSyncBtn")?.addEventListener("click", doSync);
 
+  // Selection toolbar (multi-delete).
+  $("#selCancel")?.addEventListener("click", exitSelectMode);
+  $("#selDelete")?.addEventListener("click", deleteSelected);
+  $("#selAll")?.addEventListener("click", selectAllVisible);
+
   // Show the "Sign out" button only when a password is configured.
   try {
     const a = await fetch("/api/auth").then((r) => r.json());
@@ -110,8 +127,12 @@ async function init() {
   await loadDashboard();   // fills the sidebar counts + overview cards
   setCat(activeCat);       // sets the section title, active nav item + loads the list
 
-  // Option 1: auto-sync on open — quietly fetch new mail, then refresh.
-  if (s && s.gmailConfigured) autoSyncOnOpen();
+  // Auto-sync on open — but ONLY if the mail is stale. The cron job keeps it
+  // fresh every 15 min, so usually we skip this and the app opens instantly.
+  if (s && s.gmailConfigured) {
+    const age = syncAgeMinutes(s.lastSync);
+    if (age === null || age > 12) autoSyncOnOpen();
+  }
 
   // Keep the view fresh while open (picks up background auto-syncs too).
   setInterval(() => { loadDashboard(); loadItems(); }, 90_000);
@@ -254,13 +275,16 @@ function setCat(cat) {
   $("#sectionSub").textContent = meta.sub;
   // The overview stat cards only make sense on the "All Mail" view.
   $("#cardsWrap").classList.toggle("hidden", cat !== "ALL");
+  if (selectMode) exitSelectMode();   // leave select mode when changing section
   closeDrawer();  // on mobile, close the menu after picking a section
   loadItems();
 }
 
 function renderItem(it) {
+  const sel = selected.has(it.id) ? " selected" : "";
   return `
-    <div class="item" data-id="${it.id}">
+    <div class="item${sel}" data-id="${it.id}">
+      <span class="item-check" aria-hidden="true">✓</span>
       <div class="bar b-${it.category}"></div>
       <div class="main">
         <div class="subject">${esc(it.subject || "(no subject)")}</div>
@@ -301,8 +325,7 @@ async function loadItems() {
     box.innerHTML = items.length
       ? items.map(renderItem).join("")
       : `<div class="empty">No new emails today yet. You're all caught up 🎉</div>`;
-    document.querySelectorAll(".item").forEach((el) =>
-      el.addEventListener("click", () => openItem(el.dataset.id)));
+    bindItems();
     return;
   }
 
@@ -324,8 +347,94 @@ async function loadItems() {
     box.innerHTML = items.map(renderItem).join("");
   }
 
-  document.querySelectorAll(".item").forEach((el) =>
-    el.addEventListener("click", () => openItem(el.dataset.id)));
+  bindItems();
+}
+
+// ---- selection / bulk delete ----
+function bindItems() {
+  document.querySelectorAll(".item").forEach((el) => {
+    const id = Number(el.dataset.id);
+
+    el.addEventListener("click", () => {
+      if (lpFired) { lpFired = false; return; }   // ignore the click after a long-press
+      if (selectMode) toggleSelect(id);
+      else openItem(id);
+    });
+
+    // Long-press (hold ~450ms) starts selection mode and picks this email.
+    el.addEventListener("pointerdown", () => {
+      lpFired = false;
+      clearTimeout(lpTimer);
+      lpTimer = setTimeout(() => {
+        lpFired = true;
+        if (!selectMode) enterSelectMode();
+        toggleSelect(id);
+        if (navigator.vibrate) navigator.vibrate(25);
+      }, 450);
+    });
+    const cancelLp = () => clearTimeout(lpTimer);
+    el.addEventListener("pointerup", cancelLp);
+    el.addEventListener("pointermove", cancelLp);
+    el.addEventListener("pointercancel", cancelLp);
+    el.addEventListener("pointerleave", cancelLp);
+  });
+}
+
+function enterSelectMode() {
+  selectMode = true;
+  document.body.classList.add("select-mode");
+  $("#selectBar").classList.remove("hidden");
+  updateSelBar();
+}
+
+function exitSelectMode() {
+  selectMode = false;
+  selected.clear();
+  document.body.classList.remove("select-mode");
+  $("#selectBar").classList.add("hidden");
+  document.querySelectorAll(".item.selected").forEach((el) => el.classList.remove("selected"));
+}
+
+function toggleSelect(id) {
+  if (selected.has(id)) selected.delete(id);
+  else selected.add(id);
+  const el = document.querySelector(`.item[data-id="${id}"]`);
+  if (el) el.classList.toggle("selected", selected.has(id));
+  updateSelBar();
+}
+
+function updateSelBar() {
+  const n = selected.size;
+  $("#selCount").textContent = `${n} selected`;
+  $("#selDelete").disabled = n === 0;
+}
+
+function selectAllVisible() {
+  if (!selectMode) enterSelectMode();
+  document.querySelectorAll(".item").forEach((el) => {
+    const id = Number(el.dataset.id);
+    selected.add(id);
+    el.classList.add("selected");
+  });
+  updateSelBar();
+}
+
+async function deleteSelected() {
+  const ids = [...selected];
+  if (!ids.length) return;
+  if (!confirm(`Delete ${ids.length} email(s) from MailMate only?\n\nThey stay in your Gmail — this just removes them here.`)) return;
+  try {
+    await api("/items/bulk-delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids }),
+    });
+    showBanner(`🗑 Removed ${ids.length} email(s) from MailMate (still safe in Gmail).`, "ok");
+    exitSelectMode();
+    await Promise.all([loadDashboard(), loadItems()]);
+  } catch (e) {
+    showBanner("Delete failed: " + e.message, "error");
+  }
 }
 
 // ---- detail modal ----

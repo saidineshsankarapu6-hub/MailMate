@@ -162,6 +162,25 @@ body {
 .badge.action { background: #fde8ef; color: #b21e5a; font-weight: 600; }
 .badge.spam { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; font-weight: 600; }
 
+/* ---- Multi-select / bulk delete ---- */
+.item-check { display: none; flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--line-strong); color: transparent; font-size: 13px; font-weight: 700;
+  align-items: center; justify-content: center; align-self: center; }
+body.select-mode .item-check { display: inline-flex; }
+body.select-mode .item { cursor: pointer; }
+.item.selected { background: var(--accent-soft); }
+.item.selected .item-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.select-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: 12px;
+  padding: 10px 14px; margin-bottom: 14px; box-shadow: var(--shadow);
+  position: sticky; top: 8px; z-index: 25; flex-wrap: wrap; }
+.select-bar #selCount { font-weight: 600; font-size: 14px; }
+.select-bar-actions { display: flex; gap: 8px; }
+.btn.danger { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.btn.danger:hover { background: #fee2e2; }
+.btn.danger:disabled { opacity: .5; cursor: default; }
+
 /* ---- Sub-section headers (LinkedIn split) ---- */
 .subhead { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase;
   letter-spacing: .05em; padding: 14px 12px 7px; border-top: 1px solid var(--line); margin-top: 4px; }
@@ -249,6 +268,7 @@ body {
   .item { padding: 12px 10px; }
   .modal-card { padding: 22px 18px; border-radius: 16px; }
   .kv { grid-template-columns: 110px 1fr; }
+  .select-bar { top: 52px; }   /* sit just below the sticky mobile top bar */
 }
 
 /* Keep the drawer hidden on desktop even if the 'open' class lingers. */
